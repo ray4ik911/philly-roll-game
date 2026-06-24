@@ -1,0 +1,1063 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Philly Roll: Mobile Sanitary Raid</title>
+  <style>
+    :root {
+      --bg:#101018; --panel:#171724; --accent:#ffb12a; --text:#f7f3df;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      background: #08080d;
+    }
+    body {
+      min-height: 100vh;
+      min-height: 100svh;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at 50% 18%, #27365d, #101018 58%, #08080d);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+    .wrap {
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: calc(6px + var(--safe-top)) calc(6px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(6px + var(--safe-left));
+    }
+    #game {
+      width: min(100vw, 1120px);
+      height: auto;
+      max-width: calc(100vw - 8px);
+      max-height: calc(100dvh - 8px);
+      aspect-ratio: 16 / 9;
+      border: 4px solid #2f3147;
+      box-shadow: 0 0 0 4px #050508, 0 20px 80px rgba(0,0,0,.6);
+      background: #050508;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      display: block;
+      border-radius: 8px;
+    }
+    .help {
+      margin: 8px auto 0;
+      text-align: center;
+      color: #d7d1b9;
+      font-size: clamp(10px, 1.6vw, 14px);
+      line-height: 1.35;
+      user-select: none;
+      padding: 0 8px;
+    }
+    .touch {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: max(10px, var(--safe-bottom));
+      display: none;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding: 0 max(14px, var(--safe-left)) 0 max(14px, var(--safe-right));
+      pointer-events: none;
+      z-index: 5;
+    }
+    .pad, .buttons { display: grid; gap: 7px; pointer-events: auto; }
+    .pad { grid-template-columns: repeat(3, 50px); grid-template-rows: repeat(3, 50px); }
+    .buttons { grid-template-columns: repeat(2, 66px); grid-template-rows: repeat(2, 58px); }
+    .touch button {
+      border: 2px solid rgba(255,255,255,.42);
+      background: rgba(20,20,28,.62);
+      color: white;
+      border-radius: 12px;
+      font: 800 16px ui-monospace, monospace;
+      backdrop-filter: blur(4px);
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      box-shadow: inset 0 -4px rgba(0,0,0,.25), 0 4px 12px rgba(0,0,0,.32);
+    }
+    .touch button:active, .touch button.down {
+      transform: translateY(2px);
+      background: rgba(255,177,42,.52);
+    }
+    .touch-device .touch { display: flex; }
+    .touch-device #game {
+      max-height: calc(100dvh - 152px);
+    }
+    .touch-device .help { display: none; }
+    @media (orientation: landscape) and (pointer: coarse) {
+      .touch-device #game {
+        max-height: calc(100dvh - 20px);
+      }
+      .touch { opacity: .82; }
+      .pad { grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(3, 46px); }
+      .buttons { grid-template-columns: repeat(2, 62px); grid-template-rows: repeat(2, 54px); }
+    }
+    @media (max-width: 760px) and (orientation: portrait) {
+      .touch-device #game {
+        width: calc(100vw - 10px);
+        max-height: calc(100dvh - 170px);
+      }
+      .touch { bottom: max(8px, var(--safe-bottom)); }
+      .pad { grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 48px); }
+      .buttons { grid-template-columns: repeat(2, 62px); grid-template-rows: repeat(2, 56px); }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <canvas id="game" width="960" height="540" aria-label="Philly Roll mobile beat-em-up game"></canvas>
+    <div class="help">Управление: WASD/стрелки — ходить · SPACE/Z — длинный удар · X/Shift — рывок-ролл · P — пауза · Enter — старт/рестарт. На телефоне играй кнопками снизу.</div>
+  </div>
+
+  <div class="touch" aria-hidden="true">
+    <div class="pad">
+      <span></span><button data-key="ArrowUp">▲</button><span></span>
+      <button data-key="ArrowLeft">◀</button><span></span><button data-key="ArrowRight">▶</button>
+      <span></span><button data-key="ArrowDown">▼</button><span></span>
+    </div>
+    <div class="buttons">
+      <button data-key="Space">УДАР</button><button data-key="KeyX">РОЛЛ</button>
+      <button data-key="Enter">START</button><button data-key="KeyP">PAUSE</button>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+
+  const W = canvas.width, H = canvas.height;
+  const floorTop = 235, floorBottom = 500;
+  const keys = Object.create(null);
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const now = () => performance.now();
+
+  const STAGES = [
+    { name: 'ЛАВОВАЯ ПЕЩЕРА', code: 'LAVA CAVE', theme: 'lava', waves: 3, base: 1, max: 4, inspectorChance: 0.00 },
+    { name: 'СУШИ-ЦЕХ', code: 'SUSHI SHOP RAID', theme: 'kitchen', waves: 4, base: 2, max: 5, inspectorChance: 0.34 },
+    { name: 'ХОЛОДНЫЙ СКЛАД', code: 'COLD STORAGE', theme: 'cold', waves: 4, base: 2, max: 5, inspectorChance: 0.48 },
+    { name: 'САНИТАРНЫЙ РЕЙД', code: 'SANITARY RAID', theme: 'office', waves: 5, base: 2, max: 6, inspectorChance: 0.62 }
+  ];
+
+  const isTouchDevice = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
+  if (isTouchDevice) document.documentElement.classList.add('touch-device');
+
+  function viewportSize() {
+    const vv = window.visualViewport;
+    return { w: vv ? vv.width : window.innerWidth, h: vv ? vv.height : window.innerHeight };
+  }
+  function fitGameToScreen() {
+    const vp = viewportSize();
+    const portraitTouch = isTouchDevice && vp.h >= vp.w;
+    const reservedControls = isTouchDevice ? (portraitTouch ? 166 : 8) : 34;
+    const availW = Math.max(280, vp.w - 8);
+    const availH = Math.max(160, vp.h - reservedControls);
+    const scale = Math.min(availW / W, availH / H, 1120 / W);
+    canvas.style.width = Math.floor(W * scale) + 'px';
+    canvas.style.height = Math.floor(H * scale) + 'px';
+  }
+  window.addEventListener('resize', fitGameToScreen, { passive: true });
+  window.addEventListener('orientationchange', () => setTimeout(fitGameToScreen, 250), { passive: true });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', fitGameToScreen, { passive: true });
+
+  function currentStage() {
+    return STAGES[(game.level - 1) % STAGES.length];
+  }
+  function cycleBonus() {
+    return Math.floor((game.level - 1) / STAGES.length);
+  }
+  function isCrab(e) {
+    return e.kind === 'crab' || e.kind === 'elite';
+  }
+  function isInspector(e) {
+    return e.kind === 'inspector' || e.kind === 'jacket';
+  }
+  function enemyScore(e) {
+    if (e.kind === 'elite') return 750;
+    if (e.kind === 'jacket') return 900;
+    if (e.kind === 'inspector') return 550;
+    return 350;
+  }
+
+
+  let game;
+
+  function resetGame() {
+    game = {
+      state: 'title',
+      pause: false,
+      time: 0,
+      level: 1,
+      score: 0,
+      high: Number(localStorage.getItem('phillyCrabHighMobile') || localStorage.getItem('phillyCrabHigh') || 0),
+      wave: 0,
+      spawning: false,
+      shake: 0,
+      message: '',
+      messageT: 0,
+      particles: [],
+      pickups: [],
+      poops: [],
+      papers: [],
+      enemies: [],
+      player: {
+        x: 140, y: 385, w: 52, h: 58,
+        vx: 0, vy: 0, speed: isTouchDevice ? 255 : 245,
+        face: 1,
+        hp: 6, maxHp: 6,
+        energy: 6, maxEnergy: 8,
+        punchCd: 0,
+        dashCd: 0,
+        dashT: 0,
+        inv: 0,
+        attackT: 0,
+        attackActive: 0,
+        attackId: 0,
+        attackFace: 1,
+        combo: 0,
+        comboT: 0
+      }
+    };
+  }
+
+  function startPlaying() {
+    resetGame();
+    game.state = 'playing';
+    const st = currentStage();
+    game.message = `LEVEL 1: ${st.name}`;
+    game.messageT = 2.4;
+    spawnWave();
+  }
+
+  function spawnWave() {
+    game.spawning = false;
+    game.wave++;
+    const st = currentStage();
+    const bonus = cycleBonus();
+    const count = Math.min(st.base + game.wave + bonus, st.max + bonus);
+    for (let i = 0; i < count; i++) {
+      const side = Math.random() < 0.5 ? -1 : 1;
+      const x = side < 0 ? rand(-140, -24) : rand(W + 24, W + 200);
+      const y = rand(floorTop + 45, floorBottom - 40);
+      let kind;
+      if (Math.random() < st.inspectorChance) kind = Math.random() < 0.28 + bonus * 0.04 ? 'jacket' : 'inspector';
+      else kind = Math.random() < Math.min(0.12 + game.level * 0.025, 0.28) ? 'elite' : 'crab';
+      if (game.wave === st.waves && game.level >= 2 && i === count - 1) kind = st.inspectorChance > 0.3 ? 'jacket' : 'elite';
+      addEnemy(kind, x, y, game.level);
+    }
+    game.message = `LEVEL ${game.level} · WAVE ${game.wave}/${st.waves}`;
+    game.messageT = 1.45;
+  }
+
+  function addEnemy(kind, x, y, level) {
+    if (kind === 'crab' || kind === 'elite') return addCrab(kind, x, y, level);
+    return addInspector(kind, x, y, level);
+  }
+
+  function addCrab(kind, x, y, level) {
+    const elite = kind === 'elite';
+    const hp = elite ? 5 + level : 3 + Math.floor(level / 2);
+    game.enemies.push({
+      kind: elite ? 'elite' : 'crab',
+      x, y, w: elite ? 64 : 52, h: elite ? 42 : 36,
+      hp, maxHp: hp,
+      speed: elite ? rand(54, 72) + level * 5 : rand(70, 94) + level * 6,
+      atk: elite ? 2 : 1,
+      attackCd: rand(0.4, 1.4),
+      attackT: 0,
+      stun: 0,
+      face: -1,
+      bob: rand(0, 10),
+      lastHitAttack: 0,
+      dead: false
+    });
+  }
+
+  function addInspector(kind, x, y, level) {
+    const jacket = kind === 'jacket';
+    const hp = jacket ? 6 + Math.floor(level * 0.8) : 4 + Math.floor(level * 0.55);
+    game.enemies.push({
+      kind: jacket ? 'jacket' : 'inspector',
+      x, y, w: jacket ? 56 : 46, h: jacket ? 72 : 66,
+      hp, maxHp: hp,
+      speed: jacket ? rand(55, 72) + level * 3 : rand(78, 96) + level * 4,
+      atk: jacket ? 2 : 1,
+      attackCd: rand(0.55, 1.5),
+      attackT: 0,
+      stun: 0,
+      face: -1,
+      bob: rand(0, 10),
+      lastHitAttack: 0,
+      dead: false
+    });
+  }
+
+  function addPaperBurst(x, y) {
+    for (let i = 0; i < 10; i++) {
+      game.papers.push({ x, y, vx: rand(-115, 115), vy: rand(-145, -20), rot: rand(-1, 1), t: rand(0.7, 1.25) });
+    }
+  }
+
+  function addParticle(x, y, color, n = 8) {
+    for (let i = 0; i < n; i++) {
+      game.particles.push({
+        x, y, vx: rand(-110, 110), vy: rand(-150, 30), t: rand(0.25, 0.7), color, s: rand(2, 5)
+      });
+    }
+  }
+
+  function addPoop(x, y) {
+    game.poops.push({
+      x, y: y + 18, t: 2.0,
+      seed: Math.random() * 1000
+    });
+    for (let i = 0; i < 18; i++) {
+      game.particles.push({
+        x, y: y + 12,
+        vx: rand(-70, 70),
+        vy: rand(-95, -15),
+        t: rand(0.25, 0.6),
+        color: Math.random() < 0.5 ? '#7b421d' : '#4b2812',
+        s: rand(3, 6)
+      });
+    }
+  }
+
+  function drawText(text, x, y, size = 22, color = '#fff', align = 'left') {
+    ctx.font = `bold ${size}px ui-monospace, Menlo, Consolas, monospace`;
+    ctx.textAlign = align;
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = '#000';
+    ctx.fillText(text, x + 3, y + 3);
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, y);
+  }
+
+  function rectsOverlap(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+
+  function getPunchHitbox() {
+    const p = game.player;
+    const dir = p.attackFace || p.face;
+    const range = 126;
+    const h = 58;
+    return {
+      x: dir > 0 ? p.x + 26 : p.x - 26 - range,
+      y: p.y - 18,
+      w: range,
+      h
+    };
+  }
+
+  function resolvePunchHits() {
+    const p = game.player;
+    const hit = getPunchHitbox();
+    let landed = false;
+    for (const e of game.enemies) {
+      if (e.dead || e.lastHitAttack === p.attackId) continue;
+      const er = { x: e.x - e.w/2, y: e.y - e.h/2, w: e.w, h: e.h };
+      if (rectsOverlap(hit, er) && Math.abs(p.y - e.y) < 66) {
+        e.lastHitAttack = p.attackId;
+        damageEnemy(e, 1, (p.attackFace || p.face) * 95, 'PUNCH');
+        landed = true;
+      }
+    }
+    if (landed) {
+      p.energy = clamp(p.energy + 0.45, 0, p.maxEnergy);
+      game.shake = Math.max(game.shake, 5);
+    }
+  }
+
+  function punch() {
+    const p = game.player;
+    if (p.punchCd > 0 || p.dashT > 0) return;
+    p.punchCd = 0.44;
+    p.attackT = 0.36;
+    p.attackActive = 0.24;
+    p.attackFace = p.face;
+    p.attackId++;
+    resolvePunchHits();
+  }
+
+  function dash() {
+    const p = game.player;
+    if (p.dashCd > 0 || p.energy < 2 || p.dashT > 0) return;
+    p.energy -= 2;
+    p.dashCd = 0.8;
+    p.dashT = 0.22;
+    p.inv = Math.max(p.inv, 0.22);
+    addParticle(p.x, p.y + 35, '#e9f5ef', 10);
+  }
+
+  function damageEnemy(e, amount, knock, label) {
+    e.hp -= amount;
+    e.x += knock;
+    e.stun = 0.22 + amount * 0.03;
+    addParticle(e.x, e.y, label === 'ROLL' ? '#fff3d0' : (isInspector(e) ? '#b9d7ff' : '#ff5a2d'), 12);
+    if (isInspector(e)) addPaperBurst(e.x, e.y - 10);
+    game.score += 75 * amount;
+    const p = game.player;
+    p.combo++;
+    p.comboT = 1.2;
+    if (e.hp <= 0 && !e.dead) {
+      e.dead = true;
+      game.score += enemyScore(e);
+      game.shake = 10;
+      if (isCrab(e)) {
+        addParticle(e.x, e.y, '#ff2c18', 18);
+        addPoop(e.x, e.y);
+      } else {
+        addParticle(e.x, e.y, '#c8e6ff', 18);
+        addPaperBurst(e.x, e.y - 20);
+      }
+      if (Math.random() < 0.25) game.pickups.push({ x: e.x, y: e.y, t: 9, kind: Math.random() < 0.6 ? 'ginger' : 'wasabi' });
+    }
+  }
+
+  function hurtPlayer(amount, fromX) {
+    const p = game.player;
+    if (p.inv > 0 || p.dashT > 0) return;
+    p.hp -= amount;
+    p.inv = 0.9;
+    p.x += fromX < p.x ? 34 : -34;
+    game.shake = 12;
+    addParticle(p.x, p.y + 20, '#f7f3df', 18);
+    if (p.hp <= 0) {
+      p.hp = 0;
+      game.state = 'gameover';
+      if (game.score > game.high) {
+        game.high = game.score;
+        localStorage.setItem('phillyCrabHighMobile', String(game.high));
+      }
+    }
+  }
+
+  function update(dt) {
+    if (game.state !== 'playing' || game.pause) return;
+    game.time += dt;
+    game.shake = Math.max(0, game.shake - dt * 30);
+    game.messageT = Math.max(0, game.messageT - dt);
+
+    const p = game.player;
+    p.punchCd = Math.max(0, p.punchCd - dt);
+    p.dashCd = Math.max(0, p.dashCd - dt);
+    p.dashT = Math.max(0, p.dashT - dt);
+    p.inv = Math.max(0, p.inv - dt);
+    p.attackT = Math.max(0, p.attackT - dt);
+    p.attackActive = Math.max(0, p.attackActive - dt);
+    p.comboT = Math.max(0, p.comboT - dt);
+    if (p.comboT <= 0) p.combo = 0;
+    p.energy = clamp(p.energy + dt * 0.42, 0, p.maxEnergy);
+
+    let mx = 0, my = 0;
+    if (keys.ArrowLeft || keys.KeyA) mx -= 1;
+    if (keys.ArrowRight || keys.KeyD) mx += 1;
+    if (keys.ArrowUp || keys.KeyW) my -= 1;
+    if (keys.ArrowDown || keys.KeyS) my += 1;
+    if (mx !== 0 || my !== 0) {
+      const len = Math.hypot(mx, my) || 1;
+      mx /= len; my /= len;
+      if (mx !== 0) p.face = mx > 0 ? 1 : -1;
+    }
+    const dashSpeed = p.dashT > 0 ? 560 : 0;
+    p.x += (mx * p.speed + p.face * dashSpeed) * dt;
+    p.y += my * p.speed * 0.72 * dt;
+    p.x = clamp(p.x, 35, W - 35);
+    p.y = clamp(p.y, floorTop + 35, floorBottom - 30);
+
+    if (p.attackActive > 0) resolvePunchHits();
+
+    if (p.dashT > 0) {
+      const hit = { x: p.x - 36, y: p.y - 12, w: 72, h: 55 };
+      for (const e of game.enemies) {
+        if (e.dead) continue;
+        const er = { x: e.x - e.w/2, y: e.y - e.h/2, w: e.w, h: e.h };
+        if (rectsOverlap(hit, er) && Math.abs(p.y - e.y) < 55 && e.stun <= 0.08) {
+          damageEnemy(e, 2, p.face * 120, 'ROLL');
+        }
+      }
+    }
+
+    for (const e of game.enemies) {
+      if (e.dead) continue;
+      e.bob += dt * (isInspector(e) ? 6.5 : 8);
+      e.attackT = Math.max(0, (e.attackT || 0) - dt);
+      e.face = p.x >= e.x ? 1 : -1;
+      if (e.stun > 0) { e.stun -= dt; continue; }
+      const dx = p.x - e.x;
+      const dy = p.y - e.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const stopDist = isInspector(e) ? 70 : 52;
+      if (d > stopDist) {
+        e.x += (dx / d) * e.speed * dt;
+        e.y += (dy / d) * e.speed * (isInspector(e) ? 0.56 : 0.62) * dt;
+      }
+      e.attackCd -= dt;
+      const attackDist = isInspector(e) ? 78 : 62;
+      const yBand = isInspector(e) ? 54 : 46;
+      if (e.attackCd <= 0 && d < attackDist && Math.abs(p.y - e.y) < yBand) {
+        e.attackCd = e.kind === 'elite' ? 1.15 : (e.kind === 'jacket' ? 1.35 : 1.25);
+        e.attackT = 0.22;
+        if (isInspector(e)) addPaperBurst(e.x + e.face * 22, e.y - 12);
+        hurtPlayer(e.atk, e.x);
+      }
+      e.x = clamp(e.x, -90, W + 90);
+      e.y = clamp(e.y, floorTop + 30, floorBottom - 28);
+    }
+
+    game.enemies = game.enemies.filter(e => !e.dead);
+
+    for (const poop of game.poops) poop.t -= dt;
+    game.poops = game.poops.filter(poop => poop.t > 0);
+
+    for (const item of game.pickups) {
+      item.t -= dt;
+      if (dist(item, p) < 42) {
+        if (item.kind === 'ginger') p.hp = clamp(p.hp + 1, 0, p.maxHp);
+        if (item.kind === 'wasabi') p.energy = clamp(p.energy + 3, 0, p.maxEnergy);
+        item.t = -1;
+        game.score += 100;
+        addParticle(item.x, item.y, item.kind === 'ginger' ? '#ff9a64' : '#80ff42', 12);
+      }
+    }
+    game.pickups = game.pickups.filter(i => i.t > 0);
+
+    for (const q of game.particles) {
+      q.t -= dt;
+      q.x += q.vx * dt;
+      q.y += q.vy * dt;
+      q.vy += 260 * dt;
+    }
+    game.particles = game.particles.filter(q => q.t > 0);
+
+    for (const paper of game.papers) {
+      paper.t -= dt;
+      paper.x += paper.vx * dt;
+      paper.y += paper.vy * dt;
+      paper.vy += 190 * dt;
+      paper.rot += dt * 5;
+    }
+    game.papers = game.papers.filter(paper => paper.t > 0);
+
+    if (game.enemies.length === 0 && !game.spawning) {
+      game.spawning = true;
+      const st = currentStage();
+      if (game.wave >= st.waves) {
+        game.level++;
+        game.wave = 0;
+        p.maxEnergy = Math.min(10, p.maxEnergy + 1);
+        p.hp = clamp(p.hp + 2, 0, p.maxHp);
+        const next = currentStage();
+        game.message = `LEVEL ${game.level}: ${next.name}`;
+        game.messageT = 2.4;
+        setTimeout(() => { if (game && game.state === 'playing') spawnWave(); }, 1000);
+      } else {
+        setTimeout(() => { if (game && game.state === 'playing' && game.enemies.length === 0) spawnWave(); }, 650);
+      }
+    }
+  }
+
+  function drawBackground() {
+    const st = currentStage();
+    const theme = st.theme;
+    const g = ctx.createLinearGradient(0,0,0,H);
+    if (theme === 'kitchen') {
+      g.addColorStop(0, '#0c1723'); g.addColorStop(0.46, '#1b3a4c'); g.addColorStop(1, '#1b1d23');
+    } else if (theme === 'cold') {
+      g.addColorStop(0, '#081626'); g.addColorStop(0.5, '#1f4b62'); g.addColorStop(1, '#16243a');
+    } else if (theme === 'office') {
+      g.addColorStop(0, '#13131a'); g.addColorStop(0.5, '#302d32'); g.addColorStop(1, '#201712');
+    } else {
+      g.addColorStop(0, '#05050a'); g.addColorStop(0.42, '#321114'); g.addColorStop(1, '#24170d');
+    }
+    ctx.fillStyle = g;
+    ctx.fillRect(0,0,W,H);
+
+    if (theme === 'lava') {
+      ctx.fillStyle = '#16080a';
+      for (let i = 0; i < 38; i++) {
+        const x = (i * 29 + Math.sin(i) * 18) % W;
+        const h = 50 + (i * 17) % 115;
+        ctx.fillRect(x, 92, 18 + (i % 4) * 8, h);
+      }
+      ctx.fillStyle = '#ff4a16'; ctx.fillRect(0, 192, W, 8);
+      ctx.fillStyle = '#ff8b13';
+      for (let i=0; i<21; i++) ctx.fillRect(i*50 + Math.sin(game.time*2+i)*10, 203 + (i%3)*6, 34, 5);
+      ctx.fillStyle = '#ffd35a'; ctx.fillRect(460, 118, 18, 89);
+      ctx.fillStyle = '#ff6a00'; ctx.fillRect(468, 118, 8, 95);
+      for (let i = 0; i < 42; i++) {
+        const x = i * 24;
+        const y = 183 + ((i * 37) % 36);
+        ctx.fillStyle = i % 2 ? '#652019' : '#832716';
+        ctx.beginPath(); ctx.moveTo(x, y+45); ctx.lineTo(x+16, y-22); ctx.lineTo(x+38, y+48); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ff6a1a'; ctx.fillRect(x+13, y+2, 5, 27);
+      }
+    } else if (theme === 'kitchen') {
+      ctx.fillStyle = '#dbe7ef';
+      for (let y=92; y<226; y+=24) for (let x=0; x<W; x+=48) ctx.strokeRect(x + ((y/24)%2)*24, y, 48, 24);
+      ctx.fillStyle = '#3c9fb7'; ctx.fillRect(0, 184, W, 12);
+      ctx.fillStyle = '#c6d1d8'; ctx.fillRect(60, 154, 180, 60); ctx.fillRect(690, 148, 210, 66);
+      ctx.fillStyle = '#73808a'; ctx.fillRect(70, 165, 160, 10); ctx.fillRect(705, 158, 180, 10);
+      ctx.fillStyle = '#ff7d32'; for (let i=0; i<8; i++) ctx.fillRect(92+i*18, 174 + (i%2)*8, 12, 8);
+      ctx.fillStyle = '#145d47'; ctx.fillRect(345, 130, 270, 60); ctx.fillStyle = '#fff'; drawText('SANITARY CHECK', 480, 145, 20, '#fff', 'center');
+    } else if (theme === 'cold') {
+      ctx.fillStyle = '#a8daf5';
+      for (let x=0; x<W; x+=64) { ctx.fillRect(x, 90, 36, 118); ctx.fillStyle = '#6ea7ca'; ctx.fillRect(x+38, 90, 10, 118); ctx.fillStyle = '#a8daf5'; }
+      ctx.fillStyle = '#e6fbff'; ctx.fillRect(90, 132, 180, 66); ctx.fillRect(650, 126, 220, 72);
+      ctx.fillStyle = '#75aac2'; ctx.fillRect(112, 152, 136, 9); ctx.fillRect(678, 148, 164, 10);
+      ctx.fillStyle = '#ffffff'; for (let i=0; i<35; i++) ctx.fillRect((i*71)%W, 92+(i*37)%110, 4, 4);
+      drawText('COLD STORAGE', 480, 130, 28, '#d9f8ff', 'center');
+    } else {
+      ctx.fillStyle = '#e0d1b8';
+      for (let y=98; y<210; y+=30) for (let x=0; x<W; x+=80) ctx.strokeRect(x, y, 80, 30);
+      ctx.fillStyle = '#394050'; ctx.fillRect(92, 135, 180, 68); ctx.fillRect(650, 132, 200, 71);
+      ctx.fillStyle = '#ffdd42'; ctx.fillRect(112, 148, 140, 13); ctx.fillRect(682, 146, 130, 13);
+      ctx.fillStyle = '#602b1a'; ctx.fillRect(390, 132, 180, 70); ctx.fillStyle = '#ffdd42'; drawText('АКТ', 480, 147, 26, '#ffdd42', 'center');
+      ctx.fillStyle = '#2f2a26'; for (let i=0; i<12; i++) ctx.fillRect(i*84+12, 206 + (i%3)*5, 55, 8);
+    }
+
+    const floorColors = theme === 'kitchen' ? ['#1e2329','#323b42','#5b6b70','#173b45'] : theme === 'cold' ? ['#15233a','#243f5c','#406d88','#d9f8ff'] : theme === 'office' ? ['#261c16','#403024','#5b3c24','#6f241d'] : ['#2a1b10','#3a2917','#111','#16502e'];
+    ctx.fillStyle = floorColors[0]; ctx.fillRect(0, floorTop, W, H - floorTop);
+    ctx.fillStyle = floorColors[1];
+    for (let y = floorTop + 12; y < H; y += 26) for (let x = -20; x < W; x += 52) ctx.fillRect(x + ((y/26)%2)*17, y, 42, 3);
+    ctx.fillStyle = floorColors[2];
+    for (let i = 0; i < 40; i++) {
+      const x = (i * 87) % W;
+      const y = floorTop + 35 + (i * 43) % 230;
+      ctx.fillRect(x, y, 18 + (i % 4) * 6, 4);
+    }
+    ctx.fillStyle = floorColors[3];
+    for (let i=0; i<16; i++) ctx.fillRect((i*83)%W, floorTop+35+(i*57)%210, 30, 3);
+  }
+
+  function drawRoll(p) {
+    const blink = p.inv > 0 && Math.floor(game.time * 18) % 2 === 0;
+    if (blink) return;
+    const x = Math.round(p.x), y = Math.round(p.y);
+    const dir = p.attackT > 0 ? (p.attackFace || p.face) : p.face;
+    const squish = p.dashT > 0 ? 8 : 0;
+    const attacking = p.attackT > 0;
+    const attackProgress = attacking ? 1 - (p.attackT / 0.36) : 0;
+    const reach = attacking ? (48 + Math.sin(Math.min(1, attackProgress) * Math.PI) * 36) : 0;
+
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,.48)';
+    ctx.fillRect(x-38, y+43, 76, 11);
+
+    // Back leg pair
+    ctx.fillStyle = '#b86425';
+    ctx.fillRect(x-23, y+31, 8, 22);
+    ctx.fillRect(x+15, y+31, 8, 22);
+    ctx.fillStyle = '#fff2da';
+    ctx.fillRect(x-31, y+50, 25, 9);
+    ctx.fillRect(x+8, y+50, 26, 9);
+    ctx.fillStyle = '#dbd0b5';
+    ctx.fillRect(x-29, y+55, 17, 3);
+    ctx.fillRect(x+13, y+55, 17, 3);
+
+    // Back/idle arm
+    ctx.fillStyle = '#d17b2b';
+    const backArmX = dir > 0 ? x - 28 : x + 8;
+    ctx.fillRect(backArmX, y+14, 22, 7);
+    ctx.fillStyle = '#fff3dc';
+    ctx.fillRect(dir > 0 ? x-38 : x+26, y+10, 13, 14);
+
+    // Long punch arm, hit trail, and bigger fist
+    if (attacking) {
+      const base = dir > 0 ? x + 27 : x - 27;
+      const fistX = dir > 0 ? x + 38 + reach : x - 50 - reach;
+      ctx.fillStyle = 'rgba(255, 238, 165, .35)';
+      ctx.fillRect(dir > 0 ? x+34 : fistX-8, y+1, 84, 22);
+      ctx.fillStyle = '#e18b32';
+      ctx.fillRect(dir > 0 ? base : fistX + 15, y+13, Math.abs(fistX - base), 8);
+      ctx.fillStyle = '#fff6e2';
+      ctx.fillRect(fistX, y+6, 22, 18);
+      ctx.fillStyle = '#d6c6aa';
+      ctx.fillRect(fistX + (dir > 0 ? 14 : 2), y+19, 8, 4);
+      ctx.fillStyle = '#fff3b0';
+      ctx.fillRect(dir > 0 ? fistX + 25 : fistX - 16, y+8, 12, 4);
+      ctx.fillRect(dir > 0 ? fistX + 32 : fistX - 24, y+18, 18, 4);
+    } else {
+      ctx.fillStyle = '#d17b2b';
+      ctx.fillRect(x+10, y+14, 22, 7);
+      ctx.fillStyle = '#fff3dc';
+      ctx.fillRect(x+28, y+10, 13, 14);
+    }
+
+    // Thick black outline / nori cylinder
+    ctx.fillStyle = '#071008';
+    ctx.fillRect(x-35-squish/2, y-31, 70+squish, 72);
+    ctx.fillStyle = '#12301a';
+    ctx.fillRect(x-32-squish/2, y-28, 64+squish, 66);
+    ctx.fillStyle = '#1f5b31';
+    ctx.fillRect(x-32-squish/2, y-24, 12, 58);
+    ctx.fillStyle = '#0b1b0f';
+    ctx.fillRect(x+22+squish/2, y-25, 9, 61);
+
+    // Rice ring
+    ctx.fillStyle = '#d4c7a8';
+    ctx.fillRect(x-28, y-27+squish/2, 56, 64-squish);
+    ctx.fillStyle = '#fff7e8';
+    ctx.fillRect(x-25, y-24+squish/2, 50, 58-squish);
+    ctx.fillStyle = '#f2ead9';
+    ctx.fillRect(x-20, y-19+squish/2, 40, 48-squish);
+
+    // Rice grain texture, deterministic so it does not flicker
+    ctx.fillStyle = '#cfc3aa';
+    for (let i = 0; i < 18; i++) {
+      const gx = x - 22 + ((i * 13) % 45);
+      const gy = y - 21 + ((i * 19) % 55);
+      if ((gx-x)*(gx-x)/625 + (gy-(y+4))*(gy-(y+4))/900 < 1) ctx.fillRect(gx, gy, 3, 2);
+    }
+
+    // Philadelphia fillings: salmon, cream cheese, cucumber/avocado
+    ctx.fillStyle = '#fff1d6';
+    ctx.fillRect(x-17, y-13, 12, 29);
+    ctx.fillStyle = '#ff8b3c';
+    ctx.fillRect(x-6, y-17, 20, 15);
+    ctx.fillStyle = '#e9532d';
+    ctx.fillRect(x-2, y-14, 17, 9);
+    ctx.fillStyle = '#9ee05a';
+    ctx.fillRect(x+8, y-13, 14, 20);
+    ctx.fillStyle = '#4c9a38';
+    ctx.fillRect(x+15, y-9, 5, 14);
+
+    // Face: angry but cute
+    ctx.fillStyle = '#111';
+    ctx.fillRect(x-16, y+7, 9, 12);
+    ctx.fillRect(x+8, y+7, 9, 12);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(x-14, y+8, 3, 3);
+    ctx.fillRect(x+10, y+8, 3, 3);
+    ctx.fillStyle = '#111';
+    ctx.fillRect(x-22, y+1, 17, 4);
+    ctx.fillRect(x+6, y+1, 17, 4);
+    ctx.fillStyle = attacking ? '#111' : '#5a2718';
+    ctx.fillRect(x-6, y+25, 14, 3);
+    ctx.fillStyle = '#ffb1a0';
+    ctx.fillRect(x-23, y+19, 5, 4);
+    ctx.fillRect(x+19, y+19, 5, 4);
+
+    // Nori shine and dash aura
+    ctx.fillStyle = '#2a7540';
+    ctx.fillRect(x-30, y-25, 4, 54);
+    if (p.dashT > 0) {
+      ctx.strokeStyle = '#fff3b0';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(x-42, y-35, 84, 84);
+    }
+  }
+
+  function drawCrab(e) {
+    const x = Math.round(e.x), y = Math.round(e.y + Math.sin(e.bob) * 2);
+    const s = e.kind === 'elite' ? 1.2 : 1;
+    const red = e.stun > 0 ? '#ffad42' : (e.kind === 'elite' ? '#d52a16' : '#e84218');
+    ctx.fillStyle = 'rgba(0,0,0,.48)'; ctx.fillRect(x-34*s, y+18*s, 68*s, 9*s);
+
+    ctx.fillStyle = '#7a150e';
+    for (const side of [-1, 1]) for (let i=0; i<3; i++) ctx.fillRect(x + side*(18+i*7)*s, y + (-2+i*7)*s, side*18*s, 5*s);
+    ctx.fillStyle = red;
+    ctx.fillRect(x-48*s, y-15*s, 20*s, 19*s); ctx.fillRect(x+28*s, y-15*s, 20*s, 19*s);
+    ctx.fillStyle = '#ff7a18';
+    ctx.fillRect(x-49*s, y-23*s, 17*s, 9*s); ctx.fillRect(x+32*s, y-23*s, 17*s, 9*s);
+    if (e.attackT > 0) { ctx.fillStyle = '#ffd35a'; ctx.fillRect(x + e.face * 42*s, y-24*s, e.face * 24*s, 8*s); }
+    ctx.fillStyle = red;
+    ctx.fillRect(x-27*s, y-20*s, 54*s, 38*s);
+    ctx.fillStyle = '#ff6b20'; ctx.fillRect(x-21*s, y-17*s, 42*s, 12*s);
+    ctx.fillStyle = '#7a150e'; ctx.fillRect(x-24*s, y+10*s, 48*s, 8*s);
+    ctx.fillStyle = '#ffd18a';
+    for (let i=-2; i<=2; i++) ctx.fillRect(x+i*10*s-2, y-27*s + Math.abs(i)*2, 5*s, 8*s);
+    ctx.fillStyle = '#111';
+    ctx.fillRect(x-15*s, y-5*s, 10*s, 9*s); ctx.fillRect(x+5*s, y-5*s, 10*s, 9*s);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(x-12*s, y-3*s, 3*s, 3*s); ctx.fillRect(x+8*s, y-3*s, 3*s, 3*s);
+    ctx.fillStyle = '#111'; ctx.fillRect(x-18*s, y-12*s, 15*s, 4*s); ctx.fillRect(x+4*s, y-12*s, 15*s, 4*s);
+    ctx.fillRect(x-11*s, y+10*s, 22*s, 4*s);
+
+    drawEnemyHp(e, x, y, 56);
+  }
+
+  function drawInspector(e) {
+    const x = Math.round(e.x), y = Math.round(e.y + Math.sin(e.bob) * 1.5);
+    const jacket = e.kind === 'jacket';
+    const coat = e.stun > 0 ? '#8cc4ff' : (jacket ? '#394557' : '#233f8d');
+    const shirt = jacket ? '#54606f' : '#ffffff';
+    const pants = '#20242f';
+    const skin = '#f2c08f';
+    ctx.fillStyle = 'rgba(0,0,0,.44)'; ctx.fillRect(x-25, y+31, 50, 8);
+
+    // Legs and boots
+    ctx.fillStyle = pants;
+    ctx.fillRect(x-17, y+17, 12, 27); ctx.fillRect(x+5, y+17, 12, 27);
+    ctx.fillStyle = '#111';
+    ctx.fillRect(x-22, y+41, 20, 7); ctx.fillRect(x+3, y+41, 20, 7);
+
+    // Torso: T-shirt or quilted фуфайка
+    ctx.fillStyle = jacket ? coat : shirt;
+    ctx.fillRect(x-22, y-22, 44, 43);
+    if (jacket) {
+      ctx.strokeStyle = '#1c2635'; ctx.lineWidth = 2;
+      for (let yy = y-17; yy < y+18; yy += 10) { ctx.beginPath(); ctx.moveTo(x-21, yy); ctx.lineTo(x+21, yy+8); ctx.stroke(); }
+      ctx.fillStyle = '#79889c'; ctx.fillRect(x-4, y-21, 8, 42);
+      ctx.fillStyle = '#d7e8ff';
+      ctx.font = 'bold 8px ui-monospace, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('РПН', x, y-7);
+    } else {
+      ctx.fillStyle = '#1e55b7'; ctx.fillRect(x-22, y-22, 44, 11);
+      ctx.fillStyle = '#1e55b7';
+      ctx.font = 'bold 9px ui-monospace, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('РПН', x, y-8);
+      ctx.fillStyle = '#d9e6ff'; ctx.fillRect(x-17, y+5, 34, 5);
+    }
+
+    // Head, cap/hat
+    ctx.fillStyle = skin; ctx.fillRect(x-15, y-51, 30, 26);
+    ctx.fillStyle = '#4b2a18'; ctx.fillRect(x-13, y-54, 26, 8);
+    ctx.fillStyle = jacket ? '#2b3443' : '#1e55b7';
+    ctx.fillRect(x-17, y-59, 34, 9);
+    if (jacket) { ctx.fillStyle = '#b9d7ff'; ctx.fillRect(x-18, y-50, 36, 5); }
+    ctx.fillStyle = '#111';
+    ctx.fillRect(x-9, y-42, 5, 5); ctx.fillRect(x+4, y-42, 5, 5);
+    ctx.fillRect(x-8, y-32, 16, 3);
+
+    // Arms and clipboard / paper attack
+    ctx.fillStyle = skin;
+    ctx.fillRect(x-30, y-18, 12, 32); ctx.fillRect(x+18, y-18, 12, 32);
+    ctx.fillStyle = '#ffecc2'; ctx.fillRect(x-34, y+8, 14, 10); ctx.fillRect(x+20, y+8, 14, 10);
+    const swing = e.attackT > 0 ? e.face * 18 : 0;
+    ctx.fillStyle = '#d7c58d';
+    ctx.fillRect(x + e.face * (24 + Math.abs(swing)), y-7, e.face * 20, 24);
+    ctx.fillStyle = '#6b5323';
+    ctx.fillRect(x + e.face * (26 + Math.abs(swing)), y-3, e.face * 14, 3);
+
+    drawEnemyHp(e, x, y, jacket ? 64 : 54);
+  }
+
+  function drawEnemyHp(e, x, y, w) {
+    if (e.hp < e.maxHp && e.hp > 0) {
+      ctx.fillStyle = '#111'; ctx.fillRect(x-w/2, y-72, w, 5);
+      ctx.fillStyle = isInspector(e) ? '#7ea0ff' : '#ffdd42';
+      ctx.fillRect(x-w/2+1, y-71, (w-2) * (e.hp/e.maxHp), 3);
+    }
+  }
+
+  function drawEnemy(e) {
+    if (isInspector(e)) drawInspector(e); else drawCrab(e);
+  }
+
+  function drawPoop(poop) {
+    const x = Math.round(poop.x);
+    const y = Math.round(poop.y);
+    const fade = clamp(poop.t / 0.35, 0, 1);
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, fade);
+    ctx.fillStyle = 'rgba(0,0,0,.38)';
+    ctx.fillRect(x-18, y+12, 36, 6);
+    ctx.fillStyle = '#3b1f0f';
+    ctx.fillRect(x-14, y+5, 28, 13);
+    ctx.fillStyle = '#5a2f16';
+    ctx.fillRect(x-10, y-3, 20, 12);
+    ctx.fillStyle = '#7b421d';
+    ctx.fillRect(x-5, y-11, 10, 10);
+    ctx.fillStyle = '#a45c27';
+    ctx.fillRect(x-1, y-13, 5, 4);
+    // Tiny stink pixels
+    ctx.fillStyle = '#8bbf42';
+    const wiggle = Math.sin(game.time * 8 + poop.seed) * 3;
+    ctx.fillRect(x-20 + wiggle, y-18, 4, 4);
+    ctx.fillRect(x+15 - wiggle, y-25, 4, 4);
+    ctx.fillRect(x+2 + wiggle, y-30, 4, 4);
+    ctx.restore();
+  }
+
+  function drawPaper(paper) {
+    const x = Math.round(paper.x), y = Math.round(paper.y);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(paper.rot);
+    ctx.globalAlpha = clamp(paper.t / 0.25, 0, 1);
+    ctx.fillStyle = '#f1f5ff'; ctx.fillRect(-6, -8, 12, 16);
+    ctx.fillStyle = '#3b5aa0'; ctx.fillRect(-4, -5, 8, 2); ctx.fillRect(-4, 0, 7, 2); ctx.fillRect(-4, 5, 6, 2);
+    ctx.restore();
+  }
+
+  function drawPickup(item) {
+    const x = Math.round(item.x), y = Math.round(item.y + Math.sin(game.time*7)*3);
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(x-13, y+14, 26, 5);
+    if (item.kind === 'ginger') {
+      ctx.fillStyle = '#ff9a64'; ctx.fillRect(x-10,y-10,20,20); ctx.fillStyle = '#ffd1ad'; ctx.fillRect(x-5,y-5,10,10);
+    } else {
+      ctx.fillStyle = '#5eea38'; ctx.fillRect(x-10,y-10,20,20); ctx.fillStyle = '#dbff84'; ctx.fillRect(x-4,y-7,8,14);
+    }
+  }
+
+  function drawHUD() {
+    ctx.fillStyle = '#05050a'; ctx.fillRect(0,0,W,82);
+    drawText('1P', 22, 14, 24, '#ff991f');
+    drawText(String(game.score).padStart(6,'0'), 78, 14, 24, '#fff');
+    drawText('HI ' + String(Math.max(game.high, game.score)).padStart(6,'0'), W/2, 14, 24, '#ff991f', 'center');
+    drawText('2P 000000', W-28, 14, 24, '#fff', 'right');
+    drawText('PHILLY ROLL', 84, 47, 22, '#fff');
+
+    const p = game.player;
+    for (let i=0; i<p.maxHp; i++) {
+      ctx.fillStyle = i < p.hp ? '#e83222' : '#3a1820';
+      ctx.fillRect(25 + i*22, 50, 16, 16);
+      ctx.fillStyle = '#ff796a'; if (i < p.hp) ctx.fillRect(28 + i*22, 52, 5, 5);
+    }
+    drawText('ENERGY', 225, 48, 18, '#365bff');
+    for (let i=0; i<p.maxEnergy; i++) {
+      ctx.strokeStyle = '#365bff'; ctx.strokeRect(330 + i*18, 51, 14, 14);
+      if (i < Math.floor(p.energy)) { ctx.fillStyle = '#365bff'; ctx.fillRect(332 + i*18, 53, 10, 10); }
+    }
+    drawText(`LV ${game.level} · ${currentStage().name}`, 480, 47, 18, '#ff991f', 'center');
+    if (p.combo > 1 && p.comboT > 0) drawText(`COMBO x${p.combo}`, W-30, 49, 20, '#ffdd42', 'right');
+  }
+
+  function drawScreenOverlay() {
+    if (game.state === 'title') {
+      ctx.fillStyle = 'rgba(0,0,0,.58)'; ctx.fillRect(0,0,W,H);
+      drawText('PHILLY ROLL', W/2, 110, 48, '#fff3df', 'center');
+      drawText('SANITARY RAID', W/2, 164, 36, '#ff991f', 'center');
+      drawText('КРАБЫ + РОСПОТРЕБ-ПРОТИВНИКИ', W/2, 222, 20, '#7ea0ff', 'center');
+      drawText('ENTER / START — играть', W/2, 298, 26, '#fff', 'center');
+      drawText('На телефоне: кнопки снизу · УДАР / РОЛЛ / START', W/2, 338, 18, '#d7d1b9', 'center');
+      drawText('Проходи уровни, собирай имбирь и васаби', W/2, 368, 18, '#d7d1b9', 'center');
+    }
+    if (game.state === 'gameover') {
+      ctx.fillStyle = 'rgba(0,0,0,.67)'; ctx.fillRect(0,0,W,H);
+      drawText('GAME OVER', W/2, 170, 54, '#ff4a2a', 'center');
+      drawText(`SCORE ${game.score}`, W/2, 245, 30, '#fff', 'center');
+      drawText('ENTER — сыграть ещё раз', W/2, 310, 24, '#ffdd42', 'center');
+    }
+    if (game.pause) {
+      ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0,0,W,H);
+      drawText('PAUSE', W/2, 235, 48, '#fff', 'center');
+    }
+    if (game.messageT > 0) {
+      drawText(game.message, W/2, 95, 28, '#ffdd42', 'center');
+    }
+  }
+
+  function draw() {
+    ctx.save();
+    if (game.shake > 0) ctx.translate(rand(-game.shake, game.shake), rand(-game.shake, game.shake));
+    drawBackground();
+
+    const actors = [game.player, ...game.enemies.filter(e => !e.dead)];
+    actors.sort((a,b) => a.y - b.y);
+    for (const actor of actors) {
+      if (actor === game.player) drawRoll(game.player); else drawEnemy(actor);
+    }
+    for (const poop of game.poops) drawPoop(poop);
+    for (const item of game.pickups) drawPickup(item);
+    for (const paper of game.papers) drawPaper(paper);
+    for (const q of game.particles) {
+      ctx.fillStyle = q.color; ctx.fillRect(q.x, q.y, q.s, q.s);
+    }
+    ctx.restore();
+    drawHUD();
+    drawScreenOverlay();
+  }
+
+  let last = now();
+  function loop(t) {
+    const dt = Math.min(0.033, (t - last) / 1000 || 0);
+    last = t;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  function press(code) {
+    if (code === 'Enter') {
+      if (game.state === 'title' || game.state === 'gameover') startPlaying();
+      return;
+    }
+    if (code === 'KeyP') {
+      if (game.state === 'playing') game.pause = !game.pause;
+      return;
+    }
+    if (game.state !== 'playing' || game.pause) return;
+    if (code === 'Space' || code === 'KeyZ') punch();
+    if (code === 'KeyX' || code === 'ShiftLeft' || code === 'ShiftRight') dash();
+  }
+
+  window.addEventListener('keydown', (e) => {
+    const code = e.code || e.key;
+    keys[code] = true;
+    if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(code)) e.preventDefault();
+    if (!e.repeat) press(code);
+  }, { passive: false });
+  window.addEventListener('keyup', (e) => { keys[e.code || e.key] = false; });
+
+  // Mobile browser fixes: no scrolling/zooming while playing, multi-touch buttons for iPhone/Android.
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+  document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+  document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+
+  document.querySelectorAll('[data-key]').forEach(btn => {
+    const code = btn.dataset.key;
+    const down = (ev) => {
+      ev.preventDefault();
+      btn.classList.add('down');
+      keys[code] = true;
+      press(code);
+      if (btn.setPointerCapture && ev.pointerId !== undefined) {
+        try { btn.setPointerCapture(ev.pointerId); } catch (_) {}
+      }
+    };
+    const up = (ev) => {
+      ev.preventDefault();
+      btn.classList.remove('down');
+      keys[code] = false;
+    };
+    if (window.PointerEvent) {
+      btn.addEventListener('pointerdown', down, { passive: false });
+      btn.addEventListener('pointerup', up, { passive: false });
+      btn.addEventListener('pointercancel', up, { passive: false });
+      btn.addEventListener('pointerleave', up, { passive: false });
+    } else {
+      btn.addEventListener('touchstart', down, { passive: false });
+      btn.addEventListener('touchend', up, { passive: false });
+      btn.addEventListener('touchcancel', up, { passive: false });
+    }
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && game && game.state === 'playing') game.pause = true;
+  });
+
+  fitGameToScreen();
+  resetGame();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
