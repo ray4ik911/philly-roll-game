@@ -123,23 +123,173 @@
       .pad { grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 48px); }
       .buttons { grid-template-columns: repeat(2, 62px); grid-template-rows: repeat(2, 56px); }
     }
+  
+    /* Удобное мобильное управление: левый виртуальный стик + крупные кнопки справа */
+    .touch {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: max(12px, var(--safe-bottom));
+      display: none;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding: 0 max(18px, var(--safe-left)) 0 max(18px, var(--safe-right));
+      pointer-events: none;
+      z-index: 10;
+    }
+    .touch-device .touch { display: flex; }
+    .touch-device .help { display: none; }
+
+    .stick {
+      width: clamp(124px, 34vw, 156px);
+      height: clamp(124px, 34vw, 156px);
+      border-radius: 50%;
+      position: relative;
+      pointer-events: auto;
+      touch-action: none;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(255,255,255,.16) 0 28%, rgba(255,255,255,.05) 29% 100%),
+        rgba(18,18,28,.58);
+      border: 3px solid rgba(255,255,255,.36);
+      box-shadow: inset 0 0 24px rgba(0,0,0,.55), 0 8px 24px rgba(0,0,0,.42);
+      backdrop-filter: blur(5px);
+    }
+    .stick::before, .stick::after {
+      content: "";
+      position: absolute;
+      background: rgba(255,255,255,.22);
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+    }
+    .stick::before { width: 68%; height: 3px; }
+    .stick::after { width: 3px; height: 68%; }
+    .stick-knob {
+      width: 54%;
+      height: 54%;
+      border-radius: 50%;
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.42), rgba(255,177,42,.82) 42%, rgba(148,72,20,.92));
+      border: 3px solid rgba(255,255,255,.48);
+      box-shadow: inset 0 -8px rgba(0,0,0,.2), 0 6px 16px rgba(0,0,0,.35);
+    }
+    .touch-label {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -20px;
+      text-align: center;
+      color: rgba(255,255,255,.72);
+      font: 800 11px ui-monospace, monospace;
+      text-shadow: 2px 2px #000;
+    }
+
+    .buttons {
+      pointer-events: auto;
+      display: grid;
+      grid-template-columns: clamp(76px, 20vw, 98px) clamp(76px, 20vw, 98px);
+      grid-template-rows: 40px clamp(76px, 20vw, 98px);
+      gap: 10px;
+      grid-template-areas:
+        "start pause"
+        "attack roll";
+      align-items: end;
+    }
+    .touch button {
+      border: 3px solid rgba(255,255,255,.38);
+      color: white;
+      border-radius: 18px;
+      font: 900 clamp(13px, 3.5vw, 17px) ui-monospace, monospace;
+      letter-spacing: -0.5px;
+      backdrop-filter: blur(5px);
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      box-shadow: inset 0 -6px rgba(0,0,0,.24), 0 7px 18px rgba(0,0,0,.38);
+    }
+    .touch button:active, .touch button.down {
+      transform: translateY(3px) scale(.98);
+      filter: brightness(1.16);
+    }
+    .actionBtn.attack {
+      grid-area: attack;
+      background: rgba(220,54,32,.82);
+      font-size: clamp(15px, 4.4vw, 20px);
+    }
+    .actionBtn.roll {
+      grid-area: roll;
+      background: rgba(54,91,255,.78);
+      font-size: clamp(15px, 4.4vw, 20px);
+    }
+    .actionBtn.start {
+      grid-area: start;
+      background: rgba(30,135,58,.72);
+      border-radius: 12px;
+      font-size: 12px;
+    }
+    .actionBtn.pause {
+      grid-area: pause;
+      background: rgba(40,40,58,.72);
+      border-radius: 12px;
+      font-size: 12px;
+    }
+
+    @media (orientation: landscape) and (pointer: coarse) {
+      .touch {
+        bottom: max(14px, var(--safe-bottom));
+        padding-left: max(20px, var(--safe-left));
+        padding-right: max(20px, var(--safe-right));
+        opacity: .88;
+      }
+      .touch-device #game { max-height: calc(100dvh - 8px); }
+      .stick { width: clamp(106px, 18vw, 132px); height: clamp(106px, 18vw, 132px); }
+      .buttons {
+        grid-template-columns: clamp(66px, 12vw, 84px) clamp(66px, 12vw, 84px);
+        grid-template-rows: 34px clamp(66px, 12vw, 84px);
+        gap: 8px;
+      }
+      .touch-label { display: none; }
+    }
+
+    @media (orientation: portrait) and (pointer: coarse) {
+      .touch-device #game {
+        width: calc(100vw - 10px);
+        max-height: calc(100dvh - 210px - var(--safe-bottom));
+      }
+      .touch { bottom: max(18px, var(--safe-bottom)); }
+    }
+
+    @media (max-width: 380px) and (pointer: coarse) {
+      .touch { padding-left: max(10px, var(--safe-left)); padding-right: max(10px, var(--safe-right)); }
+      .stick { width: 118px; height: 118px; }
+      .buttons {
+        grid-template-columns: 72px 72px;
+        grid-template-rows: 36px 72px;
+        gap: 8px;
+      }
+    }
+
   </style>
 </head>
 <body>
   <div class="wrap">
     <canvas id="game" width="960" height="540" aria-label="Philly Roll mobile beat-em-up game"></canvas>
-    <div class="help">Управление: WASD/стрелки — ходить · SPACE/Z — длинный удар · X/Shift — рывок-ролл · P — пауза · Enter — старт/рестарт. На телефоне играй кнопками снизу.</div>
+    <div class="help">Управление: WASD/стрелки — ходить · SPACE/Z — длинный удар · X/Shift — рывок-ролл · P — пауза · Enter — старт/рестарт. На телефоне: левый стик — движение, справа УДАР/РОЛЛ. УДАР можно удерживать.</div>
   </div>
 
   <div class="touch" aria-hidden="true">
-    <div class="pad">
-      <span></span><button data-key="ArrowUp">▲</button><span></span>
-      <button data-key="ArrowLeft">◀</button><span></span><button data-key="ArrowRight">▶</button>
-      <span></span><button data-key="ArrowDown">▼</button><span></span>
+    <div class="stick" id="moveStick">
+      <div class="stick-knob" id="moveKnob"></div>
+      <div class="touch-label">ДВИЖЕНИЕ</div>
     </div>
     <div class="buttons">
-      <button data-key="Space">УДАР</button><button data-key="KeyX">РОЛЛ</button>
-      <button data-key="Enter">START</button><button data-key="KeyP">PAUSE</button>
+      <button class="actionBtn start" data-key="Enter">START</button>
+      <button class="actionBtn pause" data-key="KeyP">PAUSE</button>
+      <button class="actionBtn attack" data-key="Space">УДАР</button>
+      <button class="actionBtn roll" data-key="KeyX">РОЛЛ</button>
     </div>
   </div>
 
@@ -154,6 +304,7 @@
   const W = canvas.width, H = canvas.height;
   const floorTop = 235, floorBottom = 500;
   const keys = Object.create(null);
+  const touchMove = { x: 0, y: 0, active: false };
   const rand = (a, b) => a + Math.random() * (b - a);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -176,7 +327,7 @@
   function fitGameToScreen() {
     const vp = viewportSize();
     const portraitTouch = isTouchDevice && vp.h >= vp.w;
-    const reservedControls = isTouchDevice ? (portraitTouch ? 166 : 8) : 34;
+    const reservedControls = isTouchDevice ? (portraitTouch ? 214 : 8) : 34;
     const availW = Math.max(280, vp.w - 8);
     const availH = Math.max(160, vp.h - reservedControls);
     const scale = Math.min(availW / W, availH / H, 1120 / W);
@@ -476,12 +627,17 @@
     p.comboT = Math.max(0, p.comboT - dt);
     if (p.comboT <= 0) p.combo = 0;
     p.energy = clamp(p.energy + dt * 0.42, 0, p.maxEnergy);
+    if (isTouchDevice && keys.Space && p.punchCd <= 0 && p.dashT <= 0) punch();
 
     let mx = 0, my = 0;
     if (keys.ArrowLeft || keys.KeyA) mx -= 1;
     if (keys.ArrowRight || keys.KeyD) mx += 1;
     if (keys.ArrowUp || keys.KeyW) my -= 1;
     if (keys.ArrowDown || keys.KeyS) my += 1;
+    if (touchMove.active) {
+      mx += touchMove.x;
+      my += touchMove.y;
+    }
     if (mx !== 0 || my !== 0) {
       const len = Math.hypot(mx, my) || 1;
       mx /= len; my /= len;
@@ -947,7 +1103,7 @@
       drawText('SANITARY RAID', W/2, 164, 36, '#ff991f', 'center');
       drawText('КРАБЫ + РОСПОТРЕБ-ПРОТИВНИКИ', W/2, 222, 20, '#7ea0ff', 'center');
       drawText('ENTER / START — играть', W/2, 298, 26, '#fff', 'center');
-      drawText('На телефоне: кнопки снизу · УДАР / РОЛЛ / START', W/2, 338, 18, '#d7d1b9', 'center');
+      drawText('На телефоне: левый стик · справа УДАР/РОЛЛ · УДАР можно удерживать', W/2, 338, 18, '#d7d1b9', 'center');
       drawText('Проходи уровни, собирай имбирь и васаби', W/2, 368, 18, '#d7d1b9', 'center');
     }
     if (game.state === 'gameover') {
@@ -996,8 +1152,11 @@
   }
 
   function press(code) {
+    if (game.state === 'title' || game.state === 'gameover') {
+      if (code === 'Enter' || (isTouchDevice && (code === 'Space' || code === 'KeyX'))) startPlaying();
+      return;
+    }
     if (code === 'Enter') {
-      if (game.state === 'title' || game.state === 'gameover') startPlaying();
       return;
     }
     if (code === 'KeyP') {
@@ -1017,12 +1176,84 @@
   }, { passive: false });
   window.addEventListener('keyup', (e) => { keys[e.code || e.key] = false; });
 
-  // Mobile browser fixes: no scrolling/zooming while playing, multi-touch buttons for iPhone/Android.
+  // Mobile browser fixes: no scrolling/zooming while playing.
   document.addEventListener('contextmenu', (e) => e.preventDefault());
   document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
   document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+  document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
 
-  document.querySelectorAll('[data-key]').forEach(btn => {
+  // Comfortable iPhone/Android controls:
+  // left virtual analog stick for movement, big right-side action buttons.
+  const stick = document.getElementById('moveStick');
+  const knob = document.getElementById('moveKnob');
+  let stickPointerId = null;
+
+  function resetStick() {
+    touchMove.x = 0;
+    touchMove.y = 0;
+    touchMove.active = false;
+    if (knob) knob.style.transform = 'translate(-50%, -50%)';
+  }
+
+  function setStickFromEvent(ev) {
+    if (!stick || !knob) return;
+    const rect = stick.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const max = rect.width * 0.34;
+    let dx = ev.clientX - cx;
+    let dy = ev.clientY - cy;
+    const len = Math.hypot(dx, dy);
+    if (len > max) {
+      dx = dx / len * max;
+      dy = dy / len * max;
+    }
+    const dead = max * 0.12;
+    touchMove.x = Math.abs(dx) < dead ? 0 : dx / max;
+    touchMove.y = Math.abs(dy) < dead ? 0 : dy / max;
+    touchMove.active = Math.abs(touchMove.x) > 0 || Math.abs(touchMove.y) > 0;
+    knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+  }
+
+  if (stick) {
+    if (window.PointerEvent) {
+      stick.addEventListener('pointerdown', (ev) => {
+        ev.preventDefault();
+        stickPointerId = ev.pointerId;
+        if (stick.setPointerCapture) {
+          try { stick.setPointerCapture(ev.pointerId); } catch (_) {}
+        }
+        setStickFromEvent(ev);
+      }, { passive: false });
+      stick.addEventListener('pointermove', (ev) => {
+        if (stickPointerId !== ev.pointerId) return;
+        ev.preventDefault();
+        setStickFromEvent(ev);
+      }, { passive: false });
+      const endStick = (ev) => {
+        if (stickPointerId !== ev.pointerId) return;
+        ev.preventDefault();
+        stickPointerId = null;
+        resetStick();
+      };
+      stick.addEventListener('pointerup', endStick, { passive: false });
+      stick.addEventListener('pointercancel', endStick, { passive: false });
+      stick.addEventListener('lostpointercapture', resetStick, { passive: false });
+    } else {
+      stick.addEventListener('touchstart', (ev) => {
+        ev.preventDefault();
+        setStickFromEvent(ev.touches[0]);
+      }, { passive: false });
+      stick.addEventListener('touchmove', (ev) => {
+        ev.preventDefault();
+        setStickFromEvent(ev.touches[0]);
+      }, { passive: false });
+      stick.addEventListener('touchend', resetStick, { passive: false });
+      stick.addEventListener('touchcancel', resetStick, { passive: false });
+    }
+  }
+
+  document.querySelectorAll('.actionBtn[data-key]').forEach(btn => {
     const code = btn.dataset.key;
     const down = (ev) => {
       ev.preventDefault();

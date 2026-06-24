@@ -1,3 +1,3 @@
-# Philly Roll vs Kamchatka Crabs
+# Philly Roll Mobile Controls
 
-Браузерная HTML5-игра. Для публикации на GitHub Pages загрузите все файлы из архива в корень репозитория и включите Pages: Settings → Pages → Deploy from a branch → main → /root.
+Откройте index.html в браузере или загрузите архив на GitHub Pages.
